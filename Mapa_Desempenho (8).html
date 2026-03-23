@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#1a1d23"/>
+<title>Mapa de Desempenho</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@500&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & Root ── */
+:root{
+  --bg:#f0f2f5;--white:#fff;--border:#e4e7ed;--text:#1a1d23;--muted:#6b7280;
+  --red:#dc2626;--amber:#f59e0b;--green:#16a34a;
+  --red-soft:#fef2f2;--amber-soft:#fffbeb;--green-soft:#f0fdf4;
+  --r:16px;--rs:12px;
+  --shadow:0 1px 4px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.06);
+  --nav-h:56px;
+  --bottom-nav-h:64px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;overscroll-behavior:none}
+
+/* ── Desktop Header ── */
+#desktop-header{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:var(--nav-h);position:sticky;top:0;z-index:100}
+.logo{font-weight:700;font-size:15px;letter-spacing:-.3px;white-space:nowrap}
+.logo span{opacity:.38;font-weight:400}
+#desktop-nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto}
+#desktop-nav button{padding:6px 14px;border-radius:8px;border:none;background:transparent;font-family:inherit;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
+#desktop-nav button:hover{background:#f1f5f9;color:var(--text)}
+#desktop-nav button.active{background:var(--text);color:#fff}
+
+/* ── Mobile Header (top bar, no nav) ── */
+#mobile-header{display:none;background:var(--white);border-bottom:1px solid var(--border);padding:0 16px;height:52px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.mob-logo{font-weight:700;font-size:14px;letter-spacing:-.3px}
+.mob-logo span{opacity:.38;font-weight:400}
+.mob-tab-title{font-size:13px;font-weight:600;color:var(--muted)}
+
+/* ── Bottom Navigation (mobile) ── */
+#bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:var(--bottom-nav-h);background:var(--white);border-top:1px solid var(--border);z-index:100;padding:0 4px;padding-bottom:env(safe-area-inset-bottom)}
+#bottom-nav-inner{display:flex;height:100%;align-items:stretch}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;font-family:inherit;cursor:pointer;padding:4px 2px;border-radius:10px;transition:all .15s;color:var(--muted)}
+.bnav-btn .bnav-icon{font-size:20px;line-height:1;transition:transform .2s}
+.bnav-btn .bnav-label{font-size:10px;font-weight:600;letter-spacing:.02em}
+.bnav-btn.active{color:var(--text)}
+.bnav-btn.active .bnav-icon{transform:translateY(-2px)}
+
+/* ── Main Content ── */
+main{max-width:1200px;margin:0 auto;width:100%;padding:24px 20px}
+
+/* ── Cards ── */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+
+/* ── Forms ── */
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.input{width:100%;border:1.5px solid var(--border);border-radius:var(--rs);padding:10px 14px;font-size:14px;font-family:inherit;outline:none;background:var(--white);transition:border-color .15s;color:var(--text)}
+.input:focus{border-color:#475569}
+.input:disabled{background:#f8fafc;cursor:not-allowed;opacity:.6}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:var(--rs);padding:10px 20px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;-webkit-appearance:none}
+.btn-p{background:var(--text);color:#fff}.btn-p:hover{background:#2d3340}.btn-p:active{background:#111}.btn-p:disabled{opacity:.4;cursor:default}
+.btn-sm{padding:7px 14px;font-size:12px}
+.btn-d{background:#fef2f2;color:#dc2626}.btn-d:hover{background:#fee2e2}
+.btn-w{background:#fffbeb;color:#92400e}.btn-w:hover{background:#fef3c7}
+.btn-g{background:transparent;color:var(--muted);border:1.5px solid var(--border)}.btn-g:hover{background:#f8fafc}
+
+/* ── Step nav ── */
+.step-nav{display:flex;gap:8px;margin-bottom:20px;align-items:center;flex-wrap:wrap}
+.step-btn{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--border);background:var(--white);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s}
+.step-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.step-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#f1f5f9;color:var(--muted);flex-shrink:0}
+.step-btn.active .step-num{background:rgba(255,255,255,.2);color:#fff}
+
+/* ── Turma chips ── */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--border);font-size:14px;cursor:pointer;transition:all .15s;background:var(--white);font-family:inherit;font-weight:500;min-height:44px}
+.chip.sel{background:var(--text);color:#fff;border-color:var(--text)}
+.chip-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* ── Questão meta ── */
+.qmeta-row{display:grid;grid-template-columns:52px 1.5fr 1.2fr 1fr;gap:8px;align-items:center;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:6px}
+.qnum{background:#f1f5f9;border-radius:8px;font-weight:700;font-size:13px;color:#475569;display:flex;align-items:center;justify-content:center;height:38px}
+
+/* ── Quest grid ── */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.qcard{background:var(--white);border:2px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .15s;user-select:none}
+.qcard:hover{border-color:#94a3b8}
+.qcard.act{border-color:var(--text);box-shadow:0 0 0 4px rgba(26,29,35,.07)}
+.qbadge{padding:5px 12px;border-radius:7px;font-size:12px;font-weight:700;background:#f1f5f9;color:#475569}
+.qcard.act .qbadge{background:var(--text);color:#fff}
+
+/* ── Progress bars ── */
+.pbar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:4px}
+.pfill{height:100%;border-radius:99px;transition:width .3s}
+
+/* ── Color rows — LARGE for touch ── */
+.crow{display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.crow-r{background:var(--red-soft);border:1.5px solid #fecaca}
+.crow-a{background:var(--amber-soft);border:1.5px solid #fde68a}
+.crow-g{background:var(--green-soft);border:1.5px solid #bbf7d0}
+.clabel{font-size:13px;font-weight:600}
+.cctrl{display:flex;align-items:center;gap:8px}
+/* Big touch buttons */
+.cbtn{width:44px;height:44px;border-radius:10px;border:none;background:rgba(255,255,255,.8);font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cbtn:hover:not(:disabled){background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.cbtn:active:not(:disabled){transform:scale(.94)}
+.cbtn:disabled{opacity:.28;cursor:default}
+.cval{width:40px;text-align:center;font-size:20px;font-weight:700;font-family:'DM Mono',monospace}
+
+/* ── Metrics ── */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.mcard{background:var(--white);border:1px solid var(--border);border-radius:var(--rs);padding:16px}
+.mlabel{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.mval{font-size:26px;font-weight:700;margin:4px 0;letter-spacing:-1px}
+.msub{font-size:11px;color:var(--muted)}
+
+/* ── Charts ── */
+.chart-wrap{position:relative;height:320px}
+.chart-wrap.tall{height:400px}
+
+/* ── Analytic table ── */
+.atable{width:100%;border-collapse:collapse;font-size:13px}
+.atable th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--border)}
+.atable td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.atable tr:last-child td{border-bottom:none}
+
+/* ── Status badges ── */
+.sbadge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.sg{background:#dcfce7;color:#15803d}.sa{background:#fef3c7;color:#92400e}.sr{background:#fee2e2;color:#b91c1c}
+
+/* ── Stacked bar ── */
+.bbar{display:flex;height:14px;border-radius:99px;overflow:hidden;min-width:60px}
+.br{background:var(--red)}.ba{background:var(--amber)}.bg{background:var(--green)}
+
+/* ── Inner tabs ── */
+.itabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.itabs::-webkit-scrollbar{display:none}
+.itab{padding:10px 16px;font-size:13px;font-weight:500;border:none;background:transparent;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-family:inherit;margin-bottom:-1px;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.itab.active{color:var(--text);border-bottom-color:var(--text)}
+
+/* ── Recovery cards ── */
+.rcard{background:var(--white);border:1px solid var(--border);border-radius:var(--rs);padding:16px;margin-bottom:10px}
+.prompt-area{font-size:12px;font-family:'DM Mono',monospace;background:#f8fafc;border:1px solid var(--border);border-radius:var(--rs);padding:14px;white-space:pre-wrap;max-height:320px;overflow-y:auto;line-height:1.6}
+.ptarea{width:100%;min-height:140px;font-family:inherit;font-size:14px;border:1.5px solid var(--border);border-radius:var(--rs);padding:12px;resize:vertical;outline:none;transition:border-color .15s}
+.ptarea:focus{border-color:#475569}
+
+/* ── Misc ── */
+.aval-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px;border-radius:var(--rs);border:1px solid var(--border);margin-bottom:8px}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:14px}
+.empty-icon{font-size:36px;opacity:.2;margin-bottom:10px}
+.tpbar{background:#f8fafc;border-radius:var(--rs);padding:14px;margin-top:12px;border:1px solid var(--border)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{background:var(--white);border-radius:20px;padding:28px;max-width:360px;width:100%;text-align:center;box-shadow:var(--shadow-md)}
+.modal h3{font-size:18px;font-weight:700;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.6}
+.modal-acts{display:flex;gap:8px;justify-content:center}
+#toast{position:fixed;bottom:calc(var(--bottom-nav-h) + 12px);left:50%;transform:translateX(-50%) translateY(20px);background:#1a1d23;color:#fff;padding:12px 22px;border-radius:12px;font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:999;pointer-events:none;white-space:nowrap;box-shadow:var(--shadow-md)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.warn-box{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:12px;color:#92400e;margin-bottom:12px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  /* Show mobile UI, hide desktop */
+  #desktop-header{display:none}
+  #mobile-header{display:flex}
+  #bottom-nav{display:block}
+  main{padding:12px 12px calc(var(--bottom-nav-h) + 16px)}
+  .card{padding:16px;border-radius:14px}
+  #toast{bottom:calc(var(--bottom-nav-h) + 16px)}
+
+  /* Grids go single column */
+  .g2,.g3{grid-template-columns:1fr}
+  .qmeta-row{grid-template-columns:44px 1fr 1fr}
+  .mgrid{grid-template-columns:1fr 1fr}
+
+  /* Quest cards full width */
+  .qgrid{grid-template-columns:1fr}
+
+  /* Bigger color controls on mobile */
+  .cbtn{width:52px;height:52px;font-size:26px;border-radius:12px}
+  .cval{width:44px;font-size:22px}
+  .crow{padding:14px 16px}
+  .clabel{font-size:14px}
+
+  /* Step nav wraps */
+  .step-nav{gap:6px}
+  .step-btn{padding:8px 12px;font-size:12px}
+
+  /* Chips full touch size */
+  .chip{min-height:48px;font-size:15px}
+
+  /* Inputs bigger for touch */
+  .input{padding:12px 14px;font-size:16px} /* 16px prevents iOS zoom */
+
+  .chart-wrap{height:260px}
+  .chart-wrap.tall{height:320px}
+
+  .itab{padding:10px 12px;font-size:12px}
+}
+
+/* Tablet portrait */
+@media(min-width:769px) and (max-width:1023px){
+  main{padding:20px 16px}
+  .g3{grid-template-columns:1fr 1fr}
+  .qgrid{grid-template-columns:1fr 1fr}
+}
+
+/* Landscape phone — 2 col quest grid */
+@media(max-width:768px) and (orientation:landscape){
+  .qgrid{grid-template-columns:1fr 1fr}
+  main{padding:8px 12px calc(var(--bottom-nav-h) + 8px)}
+  .chart-wrap{height:200px}
+  .chart-wrap.tall{height:240px}
+}
+
+/* Desktop */
+@media(min-width:1024px){
+  #desktop-header{display:flex}
+  #mobile-header{display:none}
+  #bottom-nav{display:none}
+  #toast{bottom:24px}
+}
+
+@media print{
+  #desktop-header,#mobile-header,#bottom-nav,.no-print{display:none!important}
+  body{background:#fff}
+  .card{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- Desktop header -->
+<header id="desktop-header">
+  <div class="logo">Mapa de Desempenho <span>por Questao</span></div>
+  <nav id="desktop-nav">
+    <button class="active" data-tab="cadastro" onclick="switchTab('cadastro')">Cadastro</button>
+    <button data-tab="lancamento" onclick="switchTab('lancamento')">Lancamento</button>
+    <button data-tab="resumo" onclick="switchTab('resumo')">Resumo</button>
+    <button data-tab="recuperacao" onclick="switchTab('recuperacao')">Recuperacao</button>
+    <button data-tab="relatorios" onclick="switchTab('relatorios')">Relatorios / PDF</button>
+  </nav>
+</header>
+
+<!-- Mobile header (top bar only, no nav) -->
+<header id="mobile-header">
+  <div class="mob-logo">Mapa <span>de Desempenho</span></div>
+  <span class="mob-tab-title" id="mob-tab-title">Cadastro</span>
+</header>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal">
+    <h3>Apagar todos os dados?</h3>
+    <p>Esta acao e irreversivel. Todos os dados de turmas, avaliacoes e lancamentos serao perdidos.</p>
+    <div class="modal-acts">
+      <button class="btn btn-g" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn btn-d" onclick="confirmClearAll()">Apagar tudo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main content -->
+<main id="main-content"></main>
+
+<!-- Bottom navigation (mobile) -->
+<div id="bottom-nav">
+  <div id="bottom-nav-inner">
+    <button class="bnav-btn active" data-tab="cadastro" onclick="switchTab('cadastro')">
+      <span class="bnav-icon">📋</span>
+      <span class="bnav-label">Cadastro</span>
+    </button>
+    <button class="bnav-btn" data-tab="lancamento" onclick="switchTab('lancamento')">
+      <span class="bnav-icon">✏️</span>
+      <span class="bnav-label">Lancamento</span>
+    </button>
+    <button class="bnav-btn" data-tab="resumo" onclick="switchTab('resumo')">
+      <span class="bnav-icon">📊</span>
+      <span class="bnav-label">Resumo</span>
+    </button>
+    <button class="bnav-btn" data-tab="recuperacao" onclick="switchTab('recuperacao')">
+      <span class="bnav-icon">🎯</span>
+      <span class="bnav-label">Recuperacao</span>
+    </button>
+    <button class="bnav-btn" data-tab="relatorios" onclick="switchTab('relatorios')">
+      <span class="bnav-icon">📄</span>
+      <span class="bnav-label">Relatorios</span>
+    </button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+'use strict';
+var STORAGE_KEY = 'mapa-desempenho-v3';
+var state = loadState();
+function loadState(){
+  try{ var r=localStorage.getItem(STORAGE_KEY); if(r) return JSON.parse(r); }catch(e){}
+  return {turmas:[],avaliacoes:[],lancamentos:{},planosRecuperacao:{}};
+}
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){} }
+
+var makeId = function(){ return Date.now()+'_'+Math.random().toString(36).slice(2,8); };
+var clampInt = function(v){ var n=Number(String(v).replace(/\D/g,'')); return Number.isFinite(n)?Math.max(0,n):0; };
+var pct = function(part,total){ return !total?0:+(((part/total)*100).toFixed(1)); };
+var formatDate = function(d){
+  if(!d) return '-';
+  var p=String(d).split('-');
+  if(p.length<3) return d;
+  return p[2]+'/'+p[1]+'/'+p[0];
+};
+var escHtml = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+
+var BLOOM = ['Lembrar','Compreender','Aplicar','Analisar','Avaliar','Criar'];
+var ANOS = ['6 ano EF','7 ano EF','8 ano EF','9 ano EF','1 serie EM','2 serie EM','3 serie EM'];
+var AVAL_TIPOS = ['Avaliacao da Unidade','Avaliacao da Rede'];
+
+// UI state
+var currentTab='cadastro';
+var cadastroStep='turma';
+var avaliacaoForm={nome:'',disciplina:'',anoSerie:'',data:'',quantidadeQuestoes:'',turmaIds:[],questionMeta:[]};
+var novaTurmaInput='';
+var selAvalId='', selTurmaId='', activeQ=0;
+var selResAvalId='', selResTurmaId='geral', resInnerTab='questoes';
+var selRecAvalId='', selRecTurmaId='geral', recInnerTab='focos';
+var selRelAvalId='', relTurmaId='', relTipo='completo', relEscopo='geral', relPreview=false;
+var relBlocos={capa:true,metricas:true,resumoTurmas:true,porQuestao:true,tabela:true,focos:true,cores:true,plano:true};
+var chartInst={};
+
+// Toast
+var toastTimer;
+function toast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove('show'); },2600); }
+
+function switchTab(t){ currentTab=t; document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('active',b.dataset.tab===t); }); render(); }
+function openConfirm(){ document.getElementById('confirmOverlay').classList.add('show'); }
+function closeConfirm(){ document.getElementById('confirmOverlay').classList.remove('show'); }
+
+// ── CALCULATIONS ──
+function getLaunch(aid,tid,nq){
+  var k=aid+'__'+tid;
+  if(state.lancamentos[k]) return state.lancamentos[k];
+  return {avaliacaoId:aid,turmaId:tid,quantidadeAlunos:'',questoes:Array.from({length:Math.max(1,nq)},function(){ return {vermelho:0,amarelo:0,verde:0}; })};
+}
+function getQTotal(q){ return clampInt(q.vermelho)+clampInt(q.amarelo)+clampInt(q.verde); }
+function getPerfLabel(v,a,g){ var t=v+a+g; if(!t) return 'Sem dados'; if(g/t>=0.7) return 'Acima da expectativa'; if((v+a)/t>g/t) return 'Abaixo da expectativa'; return 'Em consolidacao'; }
+
+function buildResumo(aval){
+  if(!aval) return null;
+  var nQ=Math.max(1,Number(aval.quantidadeQuestoes)||1);
+  var getMeta=function(i){ return Object.assign({numero:i+1,habilidade:'',bloom:'',descricao:'Questao '+(i+1)},(aval.questionMeta||[])[i]||{}); };
+  var turmasV=state.turmas.filter(function(t){ return aval.turmaIds.includes(t.id); });
+  var qGerais=Array.from({length:nQ},function(_,i){ var m=getMeta(i); return {numero:m.numero,descricao:m.descricao,habilidade:m.habilidade||'Nao informada',bloom:m.bloom||'Nao informado',vermelho:0,amarelo:0,verde:0,total:0}; });
+  var hMap=new Map();
+  var turmasResumo=[];
+
+  turmasV.forEach(function(turma){
+    var lnc=getLaunch(aval.id,turma.id,nQ);
+    var alunos=clampInt(lnc.quantidadeAlunos);
+    var vT=0,aT=0,gT=0;
+    var questoesTurma=Array.from({length:nQ},function(_,i){
+      var m=getMeta(i);
+      var q=lnc.questoes[i]||{vermelho:0,amarelo:0,verde:0};
+      var v=clampInt(q.vermelho),a=clampInt(q.amarelo),g=clampInt(q.verde),tot=v+a+g;
+      vT+=v; aT+=a; gT+=g;
+      qGerais[i].vermelho+=v; qGerais[i].amarelo+=a; qGerais[i].verde+=g; qGerais[i].total+=tot;
+      var hk=m.habilidade||'Nao informada';
+      if(!hMap.has(hk)) hMap.set(hk,{habilidade:hk,vermelho:0,amarelo:0,verde:0,total:0});
+      var hi=hMap.get(hk); hi.vermelho+=v; hi.amarelo+=a; hi.verde+=g; hi.total+=tot;
+      var crit=tot?+(((v*2+a)/(tot*2)).toFixed(2)):0;
+      return {numero:m.numero,descricao:m.descricao,habilidade:hk,bloom:m.bloom||'Nao informado',vermelho:v,amarelo:a,verde:g,total:tot,pV:pct(v,tot),pA:pct(a,tot),pG:pct(g,tot),crit:crit,status:getPerfLabel(v,a,g)};
+    });
+    var totL=vT+aT+gT;
+    turmasResumo.push({turma:turma,quantidadeAlunos:alunos,totalLancado:totL,vermelho:vT,amarelo:aT,verde:gT,pV:pct(vT,totL),pA:pct(aT,totL),pG:pct(gT,totL),media:pct(gT+aT*0.5,totL),questoes:questoesTurma,recuperacao:questoesTurma.filter(function(i){ return i.vermelho+i.amarelo>i.verde; }).sort(function(a,b){ return b.crit-a.crit; })});
+    hMap.clear();
+  });
+
+  var qF=qGerais.map(function(item){
+    var crit=item.total?+(((item.vermelho*2+item.amarelo)/(item.total*2)).toFixed(2)):0;
+    return Object.assign({},item,{pV:pct(item.vermelho,item.total),pA:pct(item.amarelo,item.total),pG:pct(item.verde,item.total),crit:crit,status:getPerfLabel(item.vermelho,item.amarelo,item.verde)});
+  });
+  var geral=turmasResumo.reduce(function(acc,t){ acc.vermelho+=t.vermelho; acc.amarelo+=t.amarelo; acc.verde+=t.verde; acc.totalLancado+=t.totalLancado; acc.alunos+=t.quantidadeAlunos||0; return acc; },{vermelho:0,amarelo:0,verde:0,totalLancado:0,alunos:0});
+  geral.pV=pct(geral.vermelho,geral.totalLancado);
+  geral.pA=pct(geral.amarelo,geral.totalLancado);
+  geral.pG=pct(geral.verde,geral.totalLancado);
+  geral.media=pct(geral.verde+geral.amarelo*0.5,geral.totalLancado);
+  geral.recuperacao=qF.filter(function(i){ return i.vermelho+i.amarelo>i.verde; }).sort(function(a,b){ return b.crit-a.crit; });
+  return {questoes:qF,turmasResumo:turmasResumo,geral:geral};
+}
+
+// ── CRUD ──
+function addTurma(){
+  var inp=document.getElementById('novaTurmaInput');
+  var nome=(inp?inp.value:novaTurmaInput).trim();
+  if(!nome){ toast('Digite o nome da turma.'); return; }
+  if(state.turmas.some(function(t){ return t.nome.toLowerCase()===nome.toLowerCase(); })){ toast('Turma ja cadastrada.'); return; }
+  state.turmas.push({id:makeId(),nome:nome}); novaTurmaInput=''; saveState(); render(); toast('Turma cadastrada!');
+}
+function removeTurma(id){
+  state.turmas=state.turmas.filter(function(t){ return t.id!==id; });
+  state.avaliacoes=state.avaliacoes.map(function(a){ return Object.assign({},a,{turmaIds:a.turmaIds.filter(function(tid){ return tid!==id; })}); });
+  Object.keys(state.lancamentos).forEach(function(k){ if(state.lancamentos[k]&&state.lancamentos[k].turmaId===id) delete state.lancamentos[k]; });
+  if(selTurmaId===id) selTurmaId='';
+  saveState(); render(); toast('Turma excluida.');
+}
+function toggleTurmaForm(id){
+  var idx=avaliacaoForm.turmaIds.indexOf(id);
+  if(idx>=0) avaliacaoForm.turmaIds.splice(idx,1); else avaliacaoForm.turmaIds.push(id);
+  renderTab();
+}
+function syncQMeta(){
+  var q=Number(avaliacaoForm.quantidadeQuestoes)||0;
+  if(q>0 && avaliacaoForm.questionMeta.length!==q){
+    avaliacaoForm.questionMeta=Array.from({length:q},function(_,i){ return Object.assign({numero:i+1,descricao:'Questao '+(i+1),habilidade:'',bloom:''},avaliacaoForm.questionMeta[i]||{}); });
+  }
+}
+function updateQMeta(i,field,val){ if(!avaliacaoForm.questionMeta[i]) avaliacaoForm.questionMeta[i]={}; avaliacaoForm.questionMeta[i][field]=val; }
+function addAvaliacao(){
+  // Read DOM values
+  ['nome','disciplina','anoSerie','data','quantidadeQuestoes'].forEach(function(f){ var el=document.getElementById('af-'+f); if(el) avaliacaoForm[f]=el.value; });
+  syncQMeta();
+  var q=Number(avaliacaoForm.quantidadeQuestoes);
+  var miss=[];
+  if(!avaliacaoForm.nome) miss.push('tipo de avaliacao');
+  if(!String(avaliacaoForm.disciplina||'').trim()) miss.push('disciplina');
+  if(!avaliacaoForm.anoSerie) miss.push('ano/serie');
+  if(!avaliacaoForm.data) miss.push('data');
+  if(!q||q<1) miss.push('quantidade de questoes');
+  if(!avaliacaoForm.turmaIds.length) miss.push('ao menos uma turma');
+  if(miss.length){ toast('Falta: '+miss.join(', ')+'.'); return; }
+  var nova={id:makeId(),nome:avaliacaoForm.nome,disciplina:avaliacaoForm.disciplina,anoSerie:avaliacaoForm.anoSerie,data:avaliacaoForm.data,quantidadeQuestoes:q,turmaIds:avaliacaoForm.turmaIds.slice(),questionMeta:avaliacaoForm.questionMeta.slice()};
+  state.avaliacoes.push(nova);
+  selAvalId=nova.id; selResAvalId=nova.id; selRecAvalId=nova.id; selRelAvalId=nova.id;
+  avaliacaoForm={nome:'',disciplina:'',anoSerie:'',data:'',quantidadeQuestoes:'',turmaIds:[],questionMeta:[]};
+  saveState(); switchTab('lancamento'); toast('Avaliacao cadastrada!');
+}
+function deleteAvaliacao(id){
+  state.avaliacoes=state.avaliacoes.filter(function(a){ return a.id!==id; });
+  Object.keys(state.lancamentos).forEach(function(k){ if(state.lancamentos[k]&&state.lancamentos[k].avaliacaoId===id) delete state.lancamentos[k]; });
+  Object.keys(state.planosRecuperacao).forEach(function(k){ if(k.indexOf(id+'__')===0) delete state.planosRecuperacao[k]; });
+  if(selAvalId===id) selAvalId=''; if(selResAvalId===id) selResAvalId=''; if(selRecAvalId===id) selRecAvalId=''; if(selRelAvalId===id) selRelAvalId='';
+  saveState(); render(); toast('Avaliacao excluida.');
+}
+function incrementColor(qi,color){
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  if(!aval||!selTurmaId) return;
+  var k=selAvalId+'__'+selTurmaId;
+  if(!state.lancamentos[k]) state.lancamentos[k]=getLaunch(selAvalId,selTurmaId,aval.quantidadeQuestoes);
+  var lnc=state.lancamentos[k];
+  var limit=clampInt(lnc.quantidadeAlunos);
+  if(!limit){ toast('Informe a quantidade de alunos.'); return; }
+  if(getQTotal(lnc.questoes[qi])>=limit){ toast('Q'+(qi+1)+' ja atingiu o limite.'); return; }
+  lnc.questoes[qi][color]=clampInt(lnc.questoes[qi][color])+1;
+  saveState(); renderTab();
+}
+function decrementColor(qi,color){
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  if(!aval||!selTurmaId) return;
+  var k=selAvalId+'__'+selTurmaId;
+  if(!state.lancamentos[k]) return;
+  var lnc=state.lancamentos[k];
+  lnc.questoes[qi][color]=Math.max(0,clampInt(lnc.questoes[qi][color])-1);
+  saveState(); renderTab();
+}
+function updateAlunos(val){
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  if(!aval||!selTurmaId) return;
+  var k=selAvalId+'__'+selTurmaId;
+  if(!state.lancamentos[k]) state.lancamentos[k]=getLaunch(selAvalId,selTurmaId,aval.quantidadeQuestoes);
+  var lnc=state.lancamentos[k];
+  var digits=String(val).replace(/\D/g,'');
+  var highest=lnc.questoes.reduce(function(m,q){ return Math.max(m,getQTotal(q)); },0);
+  if(digits===''){ if(highest>0){ toast('Nao pode ficar vazio: ha '+highest+' lancamentos.'); lnc.quantidadeAlunos=String(highest); } else lnc.quantidadeAlunos=''; }
+  else{ var desired=clampInt(digits); if(desired<highest){ toast('Nao pode ser menor que '+highest+'.'); lnc.quantidadeAlunos=String(highest); } else lnc.quantidadeAlunos=digits; }
+  saveState(); renderTab();
+}
+function clearTurmaLaunch(){
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  if(!aval||!selTurmaId){ toast('Selecione avaliacao e turma.'); return; }
+  var k=selAvalId+'__'+selTurmaId;
+  state.lancamentos[k]={avaliacaoId:selAvalId,turmaId:selTurmaId,quantidadeAlunos:'',questoes:Array.from({length:aval.quantidadeQuestoes},function(){ return {vermelho:0,amarelo:0,verde:0}; })};
+  activeQ=0; saveState(); renderTab(); toast('Lancamento limpo.');
+}
+function confirmClearAll(){
+  state={turmas:[],avaliacoes:[],lancamentos:{},planosRecuperacao:{}};
+  selAvalId=''; selTurmaId=''; selResAvalId=''; selResTurmaId='geral'; selRecAvalId=''; selRecTurmaId='geral'; selRelAvalId=''; relTurmaId='';
+  avaliacaoForm={nome:'',disciplina:'',anoSerie:'',data:'',quantidadeQuestoes:'',turmaIds:[],questionMeta:[]}; cadastroStep='turma';
+  saveState(); closeConfirm(); switchTab('cadastro'); toast('Dados apagados.');
+}
+function savePlano(planoKey){
+  var ta=document.getElementById('plano-textarea');
+  if(ta) state.planosRecuperacao[planoKey]=ta.value;
+  saveState(); toast('Plano salvo!');
+}
+function copyPrompt(){
+  var el=document.getElementById('prompt-area');
+  if(!el) return;
+  navigator.clipboard.writeText(el.textContent||el.innerText).then(function(){ toast('Prompt copiado!'); }).catch(function(){ toast('Nao foi possivel copiar.'); });
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown',function(e){
+  if(currentTab!=='lancamento') return;
+  var tag=e.target&&e.target.tagName;
+  if(['INPUT','TEXTAREA','SELECT'].indexOf(tag)>=0) return;
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  if(!aval||!selTurmaId) return;
+  var k=selAvalId+'__'+selTurmaId;
+  var lnc=state.lancamentos[k]; if(!lnc) return;
+  if(e.key==='ArrowRight'){ e.preventDefault(); activeQ=Math.min(activeQ+1,lnc.questoes.length-1); renderTab(); return; }
+  if(e.key==='ArrowLeft'){ e.preventDefault(); activeQ=Math.max(activeQ-1,0); renderTab(); return; }
+  if(e.key==='1'){ e.preventDefault(); incrementColor(activeQ,'vermelho'); }
+  if(e.key==='2'){ e.preventDefault(); incrementColor(activeQ,'amarelo'); }
+  if(e.key==='3'){ e.preventDefault(); incrementColor(activeQ,'verde'); }
+});
+
+// ── CHARTS ──
+function destroyCharts(){ Object.keys(chartInst).forEach(function(k){ if(chartInst[k]){ chartInst[k].destroy(); delete chartInst[k]; } }); }
+function makeBarChart(id,labels,dV,dA,dG){
+  var c=document.getElementById(id); if(!c) return;
+  if(chartInst[id]) chartInst[id].destroy();
+  chartInst[id]=new Chart(c,{type:'bar',data:{labels:labels,datasets:[{label:'Erro total',data:dV,backgroundColor:'#dc2626',stack:'s'},{label:'Acerto parcial',data:dA,backgroundColor:'#f59e0b',stack:'s'},{label:'Acerto total',data:dG,backgroundColor:'#16a34a',stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12}}},tooltip:{callbacks:{label:function(ctx){ return ctx.dataset.label+': '+ctx.parsed.y+'%'; }}}},scales:{x:{stacked:true,ticks:{font:{size:11},maxRotation:30}},y:{stacked:true,max:100,ticks:{callback:function(v){ return v+'%'; },font:{size:11}}}}}});
+}
+
+// ── PROMPT ──
+function buildPrompt(aval,turmaLabel,recList){
+  var now=new Date().toLocaleDateString('pt-BR');
+  var itensV=recList.filter(function(i){ return i.pV>i.pG; });
+  var itensA=recList.filter(function(i){ return i.pA>0&&i.pV<=i.pG; });
+  var linhaQ=function(item,cor){ var tag=cor==='vermelho'?'Vermelho':'Amarelo'; return '  '+tag+' - Q'+item.numero+': '+item.descricao+'\n    Habilidade: '+item.habilidade+'\n    Bloom: '+item.bloom+'\n    Erro: '+item.pV+'% | Parcial: '+item.pA+'% | Acerto: '+item.pG+'%'; };
+  var bV=itensV.length?itensV.map(function(i){ return linhaQ(i,'vermelho'); }).join('\n\n'):'  Nenhuma questao critica.';
+  var bA=itensA.length?itensA.map(function(i){ return linhaQ(i,'amarelo'); }).join('\n\n'):'  Nenhuma questao parcial acima do esperado.';
+  return '=======================================================\nPROMPT DE RECUPERACAO - para usar em IA\nGerado em: '+now+'\n=======================================================\n\nVoce e um professor experiente da Educacao Basica.\nCrie atividades de recuperacao baseadas nos dados abaixo.\n\nAVALIACAO: '+aval.nome+'\nDISCIPLINA: '+aval.disciplina+'\nANO/SERIE: '+aval.anoSerie+'\nTURMA: '+turmaLabel+'\n\nQUESTOES PRIORITARIAS - PERFIL VERMELHO (erro total):\n'+bV+'\n\nQUESTOES PRIORITARIAS - PERFIL AMARELO (acerto parcial):\n'+bA+'\n\nORIENTACAO DE CORES:\nVermelho: retomar via releitura, videoaulas e exercicios de base.\nAmarelo: revisar incompletude, produzir resumo/esquema e consolidar.\nVerde: revisao breve para preservar dominio.\n\nPARA CADA QUESTAO GERE:\n1) Diagnostico breve 2) 3 atividades progressivas 3) Esquema/mapa mental\n4) Producao textual 5) Orientacao de devolutiva.\n=======================================================';
+}
+
+// ── RENDER TABS ──
+function renderCadastro(){
+  var turmasHtml=state.turmas.length?state.turmas.map(function(t){ return '<div class="aval-item"><div><strong>'+escHtml(t.nome)+'</strong></div><button class="btn btn-sm btn-d" onclick="removeTurma(\''+t.id+'\')">Excluir</button></div>'; }).join(''):'<div class="empty"><div class="empty-icon">o</div>Nenhuma turma cadastrada.</div>';
+
+  var blocoTurma='';
+  if(cadastroStep==='turma'){
+    blocoTurma='<div class="card"><p style="font-weight:600;font-size:15px;margin-bottom:4px">Nova turma</p><p style="font-size:12px;color:var(--muted);margin-bottom:16px">Cadastre o nome da turma para vincula-la as avaliacoes.</p><div style="display:flex;gap:8px;margin-bottom:16px"><input id="novaTurmaInput" class="input" placeholder="Ex.: 9FA" onkeydown="if(event.key===\'Enter\')addTurma()" value="'+escHtml(novaTurmaInput)+'"/><button class="btn btn-p" onclick="addTurma()">Cadastrar</button></div>'+turmasHtml+(state.turmas.length?'<div style="margin-top:16px"><button class="btn btn-p" style="width:100%" onclick="cadastroStep=\'avaliacao\';render()">Continuar -> Cadastrar avaliacao</button></div>':'')+'</div>';
+  }
+
+  var blocoAval='';
+  if(cadastroStep==='avaliacao'){
+    var tChips=state.turmas.map(function(t){ var s=avaliacaoForm.turmaIds.indexOf(t.id)>=0; return '<button type="button" class="chip'+(s?' sel':'')+'" onclick="toggleTurmaForm(\''+t.id+'\')">'+(s?'✓ ':'')+escHtml(t.nome)+'</button>'; }).join('');
+    var nQ=Number(avaliacaoForm.quantidadeQuestoes)||0;
+    syncQMeta();
+    var anoOpts=ANOS.map(function(o){ return '<option value="'+o+'"'+(avaliacaoForm.anoSerie===o?' selected':'')+'>'+o+'</option>'; }).join('');
+    var avalOpts=AVAL_TIPOS.map(function(o){ return '<option value="'+o+'"'+(avaliacaoForm.nome===o?' selected':'')+'>'+o+'</option>'; }).join('');
+    var qRows=nQ>0?'<div style="margin-top:20px"><p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">Mapeamento das questoes</p>'+Array.from({length:nQ},function(_,i){ var m=avaliacaoForm.questionMeta[i]||{}; var bOpts=BLOOM.map(function(o){ return '<option value="'+o+'"'+(m.bloom===o?' selected':'')+'>'+o+'</option>'; }).join(''); return '<div class="qmeta-row"><div class="qnum">Q'+(i+1)+'</div><input class="input" placeholder="Descricao" value="'+escHtml(m.descricao||('Questao '+(i+1)))+'" oninput="updateQMeta('+i+',\'descricao\',this.value)"/><input class="input" placeholder="Habilidade" value="'+escHtml(m.habilidade||'')+'" oninput="updateQMeta('+i+',\'habilidade\',this.value)"/><select class="input" onchange="updateQMeta('+i+',\'bloom\',this.value)"><option value="">Bloom</option>'+bOpts+'</select></div>'; }).join('')+'</div>':'';
+    var avals=state.avaliacoes.length?'<div class="card"><p style="font-weight:600;font-size:15px;margin-bottom:14px">Avaliacoes cadastradas</p>'+state.avaliacoes.map(function(a){ return '<div class="aval-item"><div><strong>'+escHtml(a.nome)+'</strong> - '+escHtml(a.disciplina)+'<br/><small style="color:var(--muted)">'+escHtml(a.anoSerie)+' · '+formatDate(a.data)+' · '+a.quantidadeQuestoes+' questoes · Turmas: '+(a.turmaIds.map(function(id){ var t=state.turmas.find(function(t){ return t.id===id; }); return t?t.nome:'?'; }).join(', ')||'Nenhuma')+'</small></div><div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:#f1f5f9;color:#475569" onclick="selAvalId=\''+a.id+'\';switchTab(\'lancamento\')">Lancar</button><button class="btn btn-sm btn-d" onclick="deleteAvaliacao(\''+a.id+'\')">Excluir</button></div></div>'; }).join('')+'</div>':'';
+    blocoAval='<div class="card"><p style="font-weight:600;font-size:15px;margin-bottom:4px">Nova avaliacao</p><p style="font-size:12px;color:var(--muted);margin-bottom:16px">Configure a prova e mapeie cada questao por habilidade e Bloom.</p><div class="g3" style="margin-bottom:12px"><div class="field"><label>Tipo de avaliacao</label><select id="af-nome" class="input" onchange="avaliacaoForm.nome=this.value"><option value="">Selecione</option>'+avalOpts+'</select></div><div class="field"><label>Disciplina</label><input id="af-disciplina" class="input" placeholder="Ex.: Matematica" value="'+escHtml(avaliacaoForm.disciplina)+'" oninput="avaliacaoForm.disciplina=this.value"/></div><div class="field"><label>Ano / Serie</label><select id="af-anoSerie" class="input" onchange="avaliacaoForm.anoSerie=this.value"><option value="">Selecione</option>'+anoOpts+'</select></div><div class="field"><label>Data</label><input id="af-data" type="date" class="input" value="'+escHtml(avaliacaoForm.data)+'" oninput="avaliacaoForm.data=this.value"/></div><div class="field"><label>Qtd. questoes</label><input id="af-quantidadeQuestoes" type="number" min="1" max="100" class="input" placeholder="Ex.: 10" value="'+escHtml(avaliacaoForm.quantidadeQuestoes)+'" oninput="avaliacaoForm.quantidadeQuestoes=this.value;syncQMeta();renderTab()"/></div></div><p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">Turmas que farao a mesma prova</p>'+(state.turmas.length===0?'<p style="font-size:13px;color:var(--muted)">Cadastre turmas primeiro.</p>':'<div class="chip-list">'+tChips+'</div>')+qRows+'<div style="margin-top:20px;text-align:right"><button class="btn btn-p" onclick="addAvaliacao()">Salvar avaliacao -></button></div></div>'+avals;
+  }
+
+  return '<div class="step-nav"><button class="step-btn'+(cadastroStep==='turma'?' active':'')+'" onclick="cadastroStep=\'turma\';render()"><span class="step-num">1</span>Cadastrar turmas</button><button class="step-btn'+(cadastroStep==='avaliacao'?' active':'')+'" onclick="cadastroStep=\'avaliacao\';render()"><span class="step-num">2</span>Cadastrar avaliacao</button><button class="btn btn-sm btn-d" style="margin-left:auto" onclick="openConfirm()">Apagar dados</button></div>'+blocoTurma+blocoAval;
+}
+
+function renderLancamento(){
+  var avalOpts=state.avaliacoes.map(function(a){ return '<option value="'+a.id+'"'+(selAvalId===a.id?' selected':'')+'>'+escHtml(a.nome)+' - '+escHtml(a.disciplina)+'</option>'; }).join('');
+  var aval=state.avaliacoes.find(function(a){ return a.id===selAvalId; });
+  var turmasDaAval=aval?state.turmas.filter(function(t){ return aval.turmaIds.indexOf(t.id)>=0; }):[];
+  var turmaOpts=turmasDaAval.map(function(t){ return '<option value="'+t.id+'"'+(selTurmaId===t.id?' selected':'')+'>'+escHtml(t.nome)+'</option>'; }).join('');
+  var k=aval&&selTurmaId?selAvalId+'__'+selTurmaId:'';
+  var lnc=k?getLaunch(selAvalId,selTurmaId,aval.quantidadeQuestoes):null;
+  var alunos=lnc?clampInt(lnc.quantidadeAlunos):0;
+
+  var prog='';
+  if(lnc&&alunos>0){
+    var qC=lnc.questoes.filter(function(q){ return getQTotal(q)>=alunos; }).length;
+    var pp=Math.round((qC/lnc.questoes.length)*100);
+    var tNome=state.turmas.find(function(t){ return t.id===selTurmaId; });
+    prog='<div class="tpbar"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>Progresso</span><span>'+qC+' / '+lnc.questoes.length+' questoes completas</span></div><div class="pbar" style="margin-top:6px"><div class="pfill" style="width:'+pp+'%;background:'+(pp===100?'#16a34a':'#94a3b8')+'"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px"><span>Turma: '+escHtml(tNome?tNome.nome:'')+' </span><span>'+pp+'%</span></div></div>';
+  }
+
+  var cards='';
+  if(!aval) cards='<div class="empty"><div class="empty-icon">📋</div>Selecione uma avaliacao para comecar o lancamento.</div>';
+  else if(!selTurmaId) cards='<div class="empty"><div class="empty-icon">👥</div>Selecione a turma para lancar os resultados.</div>';
+  else if(lnc){
+    var nQ=Math.max(1,Number(aval.quantidadeQuestoes)||1);
+    var mArr=Array.from({length:nQ},function(_,i){ return Object.assign({numero:i+1,descricao:'Questao '+(i+1),habilidade:'',bloom:''},(aval.questionMeta||[])[i]||{}); });
+    cards='<div class="qgrid">'+lnc.questoes.map(function(questao,index){
+      var act=activeQ===index;
+      var qTot=getQTotal(questao);
+      var lr=alunos>0&&qTot>=alunos;
+      var pp=alunos?Math.round((qTot/alunos)*100):0;
+      var m=mArr[index]||{};
+      var crowHtml=[{key:'vermelho',label:'Errada totalmente',cls:'crow-r'},{key:'amarelo',label:'Acertou parcialmente',cls:'crow-a'},{key:'verde',label:'Acertou totalmente',cls:'crow-g'}].map(function(row){
+        var val=clampInt(questao[row.key]);
+        return '<div class="crow '+row.cls+'"><span class="clabel">'+row.label+'</span><div class="cctrl"><button class="cbtn" onclick="event.stopPropagation();decrementColor('+index+',\''+row.key+'\')" '+(val<=0?'disabled':'')+'>-</button><span class="cval">'+val+'</span><button class="cbtn" onclick="event.stopPropagation();incrementColor('+index+',\''+row.key+'\')" '+(lr?'disabled':'')+'>+</button></div></div>';
+      }).join('');
+      return '<div class="qcard'+(act?' act':'')+'" onclick="activeQ='+index+';renderTab()"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div><div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><span class="qbadge">Q'+(index+1)+'</span>'+(act?'<span style="padding:3px 8px;border-radius:6px;background:rgba(26,29,35,.07);font-size:11px;font-weight:600;color:#475569">ATIVA</span>':'')+'</div><div style="font-size:11px;color:var(--muted)">'+escHtml(m.habilidade||'-')+' · '+escHtml(m.bloom||'-')+'</div></div>'+(lr?'<span style="padding:3px 8px;border-radius:6px;background:#dcfce7;font-size:11px;font-weight:600;color:#15803d">✓</span>':'')+'</div>'+(alunos>0?'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px"><span>'+qTot+' / '+alunos+'</span><span>'+pp+'%</span></div><div class="pbar"><div class="pfill" style="width:'+Math.min(100,pp)+'%;background:'+(lr?'#16a34a':'#94a3b8')+'"></div></div></div>':'<p style="font-size:12px;color:#d97706;margin:8px 0">Informe a quantidade de alunos</p>')+crowHtml+'</div>';
+    }).join('')+'</div>';
+  }
+
+  return '<div class="card"><div class="g3"><div class="field"><label>Avaliacao</label><select class="input" onchange="selAvalId=this.value;activeQ=0;renderTab()"><option value="">Selecione</option>'+avalOpts+'</select></div><div class="field"><label>Turma</label><select class="input"'+(aval?'':' disabled')+' onchange="selTurmaId=this.value;activeQ=0;renderTab()"><option value="">Selecione</option>'+turmaOpts+'</select></div><div class="field"><label>Qtd. alunos</label><input type="number" min="0" class="input"'+(lnc?'':' disabled')+' placeholder="Ex.: 32" value="'+(lnc?escHtml(lnc.quantidadeAlunos||''):'')+'" oninput="updateAlunos(this.value)"/></div></div>'+prog+'<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><p style="font-size:12px;color:var(--muted)">← → para navegar · Teclas 1(Erro) 2(Parcial) 3(Acerto)</p><button class="btn btn-sm btn-w" style="margin-left:auto" onclick="clearTurmaLaunch()">Limpar turma</button></div></div>'+cards;
+}
+
+function renderResumo(){
+  var avalOpts=state.avaliacoes.map(function(a){ return '<option value="'+a.id+'"'+(selResAvalId===a.id?' selected':'')+'>'+escHtml(a.nome)+' - '+escHtml(a.disciplina)+'</option>'; }).join('');
+  var aval=state.avaliacoes.find(function(a){ return a.id===selResAvalId; });
+  var res=aval?buildResumo(aval):null;
+  var turmaOpts=res?res.turmasResumo.map(function(tr){ return '<option value="'+tr.turma.id+'"'+(selResTurmaId===tr.turma.id?' selected':'')+'>'+escHtml(tr.turma.nome)+'</option>'; }).join(''):'';
+
+  var inner='<div class="empty"><div class="empty-icon">📊</div>Selecione uma avaliacao para visualizar o resumo.</div>';
+  if(res){
+    var isG=selResTurmaId==='geral';
+    var tData=isG?null:res.turmasResumo.find(function(t){ return t.turma.id===selResTurmaId; });
+    var dados=isG?res.geral:(tData||res.geral);
+    var questoes=isG?res.questoes:(tData?tData.questoes:[]);
+    var tabs='<div class="itabs"><button class="itab'+(resInnerTab==='questoes'?' active':'')+'" onclick="resInnerTab=\'questoes\';renderTab()">Por questao</button>'+(isG?'<button class="itab'+(resInnerTab==='turmas'?' active':'')+'" onclick="resInnerTab=\'turmas\';renderTab()">Por turma</button>':'')+'<button class="itab'+(resInnerTab==='tabela'?' active':'')+'" onclick="resInnerTab=\'tabela\';renderTab()">Tabela analitica</button></div>';
+    var metrics='<div class="mgrid"><div class="mcard"><p class="mlabel">Resultado</p><p class="mval" style="color:#16a34a">'+dados.media+'%</p><p class="msub">Acerto ponderado</p></div><div class="mcard"><p class="mlabel">Erro total</p><p class="mval" style="color:#dc2626">'+dados.pV+'%</p><p class="msub">Totalmente erradas</p></div><div class="mcard"><p class="mlabel">Acerto parcial</p><p class="mval" style="color:#f59e0b">'+dados.pA+'%</p><p class="msub">Em consolidacao</p></div><div class="mcard"><p class="mlabel">Acerto total</p><p class="mval" style="color:#16a34a">'+dados.pG+'%</p><p class="msub">Totalmente corretas</p></div>'+(isG?'<div class="mcard"><p class="mlabel">Turmas</p><p class="mval">'+res.turmasResumo.length+'</p><p class="msub">Vinculadas</p></div>':'')+'</div>';
+    var tabContent='';
+    if(resInnerTab==='questoes'&&questoes.length) tabContent='<div class="chart-wrap tall"><canvas id="chartQ"></canvas></div>';
+    else if(resInnerTab==='turmas'&&isG&&res.turmasResumo.length) tabContent='<div class="chart-wrap"><canvas id="chartT"></canvas></div>';
+    else if(resInnerTab==='tabela'){
+      tabContent='<div style="overflow-x:auto"><table class="atable"><thead><tr><th>Q</th><th>Descricao</th><th>Habilidade</th><th>Distribuicao</th><th>Erro</th><th>Parcial</th><th>Acerto</th><th>Status</th></tr></thead><tbody>'+questoes.map(function(item){ var bc=item.status==='Acima da expectativa'?'sg':item.status==='Em consolidacao'?'sa':'sr'; return '<tr><td><strong>Q'+item.numero+'</strong></td><td style="font-size:12px">'+escHtml(item.descricao)+'</td><td style="font-size:12px">'+escHtml(item.habilidade)+'</td><td><div class="bbar"><div class="br" style="width:'+item.pV+'%"></div><div class="ba" style="width:'+item.pA+'%"></div><div class="bg" style="width:'+item.pG+'%"></div></div></td><td style="color:#dc2626;font-weight:600">'+item.pV+'%</td><td style="color:#f59e0b;font-weight:600">'+item.pA+'%</td><td style="color:#16a34a;font-weight:600">'+item.pG+'%</td><td><span class="sbadge '+bc+'">'+escHtml(item.status)+'</span></td></tr>'; }).join('')+'</tbody></table></div>';
+    } else tabContent='<div class="empty"><div class="empty-icon">📊</div>Sem dados para exibir.</div>';
+    inner=metrics+'<div class="card">'+tabs+tabContent+'</div>';
+  }
+  return '<div class="card"><div class="g2"><div class="field"><label>Avaliacao</label><select class="input" onchange="selResAvalId=this.value;selResTurmaId=\'geral\';resInnerTab=\'questoes\';renderTab()"><option value="">Selecione</option>'+avalOpts+'</select></div><div class="field"><label>Visao</label><select class="input"'+(res?'':' disabled')+' onchange="selResTurmaId=this.value;resInnerTab=\'questoes\';renderTab()"><option value="geral">Resultado geral</option>'+turmaOpts+'</select></div></div></div>'+inner;
+}
+
+function renderRecuperacao(){
+  var avalOpts=state.avaliacoes.map(function(a){ return '<option value="'+a.id+'"'+(selRecAvalId===a.id?' selected':'')+'>'+escHtml(a.nome)+' - '+escHtml(a.disciplina)+'</option>'; }).join('');
+  var aval=state.avaliacoes.find(function(a){ return a.id===selRecAvalId; });
+  var res=aval?buildResumo(aval):null;
+  var turmaOpts=res?res.turmasResumo.map(function(tr){ return '<option value="'+tr.turma.id+'"'+(selRecTurmaId===tr.turma.id?' selected':'')+'>'+escHtml(tr.turma.nome)+'</option>'; }).join(''):'';
+
+  var inner='<div class="empty"><div class="empty-icon">🔍</div>Selecione uma avaliacao para ver os focos de recuperacao.</div>';
+  if(res){
+    var isG=selRecTurmaId==='geral';
+    var tData=isG?null:res.turmasResumo.find(function(t){ return t.turma.id===selRecTurmaId; });
+    var recList=isG?res.geral.recuperacao:(tData?tData.recuperacao:[]);
+    var turmaLabel=isG?'Todas as turmas':(tData?'Turma '+tData.turma.nome:'Geral');
+    var planoKey=isG?selRecAvalId+'__geral':selRecAvalId+'__'+selRecTurmaId;
+    var planoSalvo=state.planosRecuperacao[planoKey]||'';
+    var tabs='<div class="itabs"><button class="itab'+(recInnerTab==='focos'?' active':'')+'" onclick="recInnerTab=\'focos\';renderTab()">🎯 Focos</button><button class="itab'+(recInnerTab==='cores'?' active':'')+'" onclick="recInnerTab=\'cores\';renderTab()">🎨 Estrategia por cor</button><button class="itab'+(recInnerTab==='prompt'?' active':'')+'" onclick="recInnerTab=\'prompt\';renderTab()">🤖 Prompt para IA</button><button class="itab'+(recInnerTab==='plano'?' active':'')+'" onclick="recInnerTab=\'plano\';renderTab()">📝 Plano registrado</button></div>';
+    var tabContent='';
+    if(recInnerTab==='focos'){
+      if(!recList.length) tabContent='<div class="empty"><div class="empty-icon">🎉</div>Nenhuma questao abaixo do esperado.</div>';
+      else tabContent=recList.slice(0,15).map(function(item){
+        var nv=item.crit>=0.7?'alto':item.crit>=0.4?'medio':'baixo';
+        var nl={alto:'Critico',medio:'Atencao',baixo:'Baixo'}[nv];
+        var nc={alto:'sr',medio:'sa',baixo:'sbadge'}[nv];
+        return '<div class="rcard"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px"><div><strong>Q'+item.numero+' - '+escHtml(item.habilidade)+'</strong><br/><small style="color:var(--muted)">'+escHtml(item.descricao)+'</small></div><span class="sbadge '+nc+'">'+nl+'</span></div>'+[{c:'#dc2626',l:'Erro',v:item.pV},{c:'#f59e0b',l:'Parcial',v:item.pA},{c:'#16a34a',l:'Acerto',v:item.pG}].map(function(row){ return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:44px;text-align:right;font-size:12px;color:var(--muted)">'+row.l+'</span><div style="flex:1;height:12px;background:#f1f5f9;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+row.v+'%;background:'+row.c+';border-radius:99px"></div></div><span style="width:36px;font-size:12px;font-weight:600">'+row.v+'%</span></div>'; }).join('')+(item.bloom&&item.bloom!=='Nao informado'?'<p style="font-size:11px;color:var(--muted);margin-top:6px">Bloom: <strong>'+escHtml(item.bloom)+'</strong></p>':'')+'</div>';
+      }).join('');
+    } else if(recInnerTab==='cores'){
+      tabContent='<div class="rcard" style="border-left:4px solid #dc2626"><strong>🔴 Vermelho - sem acerto</strong><br/><p style="font-size:13px;color:var(--muted);margin-top:6px">Retomar o conteudo: releitura, videoaulas e exercicios de base. Prioridade maxima.</p></div><div class="rcard" style="border-left:4px solid #f59e0b"><strong>🟡 Amarelo - acerto parcial</strong><br/><p style="font-size:13px;color:var(--muted);margin-top:6px">Revisar o ponto incompleto, produzir resumo/esquema e consolidar.</p></div><div class="rcard" style="border-left:4px solid #16a34a"><strong>🟢 Verde - acerto total</strong><br/><p style="font-size:13px;color:var(--muted);margin-top:6px">Revisao breve para preservar o dominio demonstrado.</p></div>';
+    } else if(recInnerTab==='prompt'){
+      var prompt=buildPrompt(aval,turmaLabel,recList);
+      tabContent='<p style="font-size:13px;color:var(--muted);margin-bottom:12px">Copie o texto abaixo e cole em qualquer IA (ChatGPT, Claude, Gemini etc.)</p><div class="prompt-area" id="prompt-area">'+escHtml(prompt)+'</div><div style="margin-top:12px"><button class="btn btn-p" onclick="copyPrompt()">📋 Copiar prompt</button></div>';
+    } else if(recInnerTab==='plano'){
+      tabContent='<p style="font-size:13px;color:var(--muted);margin-bottom:12px">Registre seu plano de recuperacao para <strong>'+escHtml(turmaLabel)+'</strong>. Este plano aparece no PDF.</p><textarea class="ptarea" id="plano-textarea" placeholder="Descricao, estrategias, recursos e cronograma...">'+escHtml(planoSalvo)+'</textarea><div style="margin-top:10px;display:flex;gap:8px"><button class="btn btn-p" onclick="savePlano(\''+planoKey+'\')">💾 Salvar plano</button></div>';
+    }
+    inner='<div class="card">'+tabs+tabContent+'</div>';
+  }
+  return '<div class="card"><div class="g2"><div class="field"><label>Avaliacao</label><select class="input" onchange="selRecAvalId=this.value;selRecTurmaId=\'geral\';renderTab()"><option value="">Selecione</option>'+avalOpts+'</select></div><div class="field"><label>Turma</label><select class="input"'+(res?'':' disabled')+' onchange="selRecTurmaId=this.value;renderTab()"><option value="geral">Todas as turmas</option>'+turmaOpts+'</select></div></div></div>'+inner;
+}
+
+// ── RELATÓRIOS ──
+function applyRelTipo(tipo){
+  relTipo=tipo;
+  if(tipo==='completo'){ relBlocos={capa:true,metricas:true,resumoTurmas:true,porQuestao:true,tabela:true,focos:true,cores:true,plano:true}; relEscopo='geral'; }
+  else if(tipo==='geral'){ relBlocos={capa:true,metricas:true,resumoTurmas:true,porQuestao:false,tabela:false,focos:true,cores:false,plano:false}; relEscopo='geral'; }
+  else if(tipo==='executivo'){ relBlocos={capa:true,metricas:true,resumoTurmas:true,porQuestao:false,tabela:false,focos:true,cores:true,plano:false}; relEscopo='geral'; }
+  else if(tipo==='turma'){ relBlocos={capa:true,metricas:true,resumoTurmas:false,porQuestao:true,tabela:true,focos:true,cores:true,plano:true}; relEscopo='turma'; }
+  renderTab();
+}
+function toggleBloco(k){ relBlocos[k]=!relBlocos[k]; renderTab(); }
+function togglePreview(){ relPreview=!relPreview; renderTab(); }
+
+function buildReportHTML(aval,res,tid,tipo,escopo,blocos,planos){
+  var isG=escopo==='geral'||!tid;
+  var tData=!isG?res.turmasResumo.find(function(t){ return t.turma.id===tid; }):null;
+  var dados=isG?res.geral:(tData||res.geral);
+  var questoes=isG?res.questoes:(tData?tData.questoes:res.questoes);
+  var turmaLabel=isG?'Todas as turmas':(tData?'Turma '+tData.turma.nome:'Geral');
+  var planoKey=isG?aval.id+'__geral':aval.id+'__'+tid;
+  var planoSalvo=(planos||{})[planoKey]||'';
+  var now=new Date().toLocaleString('pt-BR');
+  var tipoLabel={completo:'Relatorio completo',geral:'Visao geral',executivo:'Executivo',turma:'Turma especifica'}[tipo]||tipo;
+  var recList=(isG?res.geral.recuperacao:(tData?tData.recuperacao:[])).slice(0,10);
+  var E=function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+
+  var out='';
+
+  if(blocos.capa){
+    out+='<div style="background:#1a1d23;color:#fff;border-radius:12px;padding:28px 32px;margin-bottom:20px">';
+    out+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap">';
+    out+='<div><p style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:6px">Relatorio pedagogico</p>';
+    out+='<h1 style="font-size:22px;font-weight:700;letter-spacing:-.5px;margin-bottom:4px">Mapa de Desempenho por Questao</h1>';
+    out+='<p style="font-size:13px;color:#94a3b8">'+E(turmaLabel)+' · '+E(aval.disciplina)+' · '+E(aval.anoSerie)+'</p></div>';
+    out+='<div style="background:rgba(255,255,255,.07);border-radius:8px;padding:12px 16px;font-size:12px;color:#cbd5e1;line-height:1.9;flex-shrink:0">';
+    out+='<div><b style="color:#fff">Gerado em:</b> '+E(now)+'</div>';
+    out+='<div><b style="color:#fff">Tipo:</b> '+E(tipoLabel)+'</div>';
+    out+='<div><b style="color:#fff">Avaliacao:</b> '+E(aval.nome)+'</div>';
+    out+='<div><b style="color:#fff">Data:</b> '+formatDate(aval.data)+'</div>';
+    out+='</div></div></div>';
+  }
+
+  if(blocos.metricas){
+    var mv=dados.pV||0, ma=dados.pA||0, mg=dados.pG||0, mr=dados.media||0;
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:16px">Desempenho geral - '+E(turmaLabel)+'</h2>';
+    out+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px">';
+    var mItems=[['Resultado ponderado',mr+'%','Indice de acerto','#16a34a'],['Erro total',mv+'%','Totalmente erradas','#dc2626'],['Acerto parcial',ma+'%','Em consolidacao','#f59e0b'],['Acerto total',mg+'%','Totalmente corretas','#16a34a']];
+    mItems.forEach(function(m){
+      out+='<div style="border:1px solid #e4e7ed;border-radius:8px;padding:14px;text-align:center">';
+      out+='<div style="font-size:10px;font-weight:600;text-transform:uppercase;color:#6b7280;margin-bottom:6px">'+m[0]+'</div>';
+      out+='<div style="font-size:28px;font-weight:700;color:'+m[3]+';letter-spacing:-1px;margin-bottom:4px">'+m[1]+'</div>';
+      out+='<div style="font-size:11px;color:#9ca3af">'+m[2]+'</div></div>';
+    });
+    out+='</div>';
+    out+='<div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Distribuicao geral</div>';
+    out+='<div style="display:flex;height:14px;border-radius:99px;overflow:hidden">';
+    out+='<div style="background:#dc2626;width:'+mv+'%"></div>';
+    out+='<div style="background:#f59e0b;width:'+ma+'%"></div>';
+    out+='<div style="background:#16a34a;width:'+mg+'%"></div>';
+    out+='</div>';
+    out+='<div style="display:flex;gap:16px;margin-top:6px;font-size:12px;color:#6b7280">';
+    out+='<span><b style="color:#dc2626">■</b> Erro '+mv+'%</span>';
+    out+='<span><b style="color:#f59e0b">■</b> Parcial '+ma+'%</span>';
+    out+='<span><b style="color:#16a34a">■</b> Acerto '+mg+'%</span>';
+    out+='</div></div>';
+  }
+
+  if(blocos.resumoTurmas && res.turmasResumo.length>1){
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:14px">Comparativo entre turmas</h2>';
+    out+='<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="border-bottom:2px solid #e4e7ed"><th style="text-align:left;padding:7px 10px;font-size:11px;font-weight:600;color:#6b7280">Turma</th><th style="padding:7px 10px;font-size:11px;font-weight:600;color:#6b7280">Distribuicao</th><th style="text-align:center;padding:7px 10px;font-size:11px;color:#dc2626">Erro</th><th style="text-align:center;padding:7px 10px;font-size:11px;color:#f59e0b">Parcial</th><th style="text-align:center;padding:7px 10px;font-size:11px;color:#16a34a">Acerto</th><th style="text-align:center;padding:7px 10px;font-size:11px;font-weight:700">Resultado</th></tr></thead><tbody>';
+    res.turmasResumo.forEach(function(tr,i){
+      out+='<tr style="border-bottom:1px solid #f1f5f9;background:'+(i%2===0?'#fff':'#fafbfc')+'">';
+      out+='<td style="padding:9px 10px;font-weight:600">'+E(tr.turma.nome)+'</td>';
+      out+='<td style="padding:9px 10px"><div style="display:flex;height:14px;border-radius:99px;overflow:hidden;min-width:100px"><div style="background:#dc2626;width:'+tr.pV+'%"></div><div style="background:#f59e0b;width:'+tr.pA+'%"></div><div style="background:#16a34a;width:'+tr.pG+'%"></div></div></td>';
+      out+='<td style="text-align:center;padding:9px 10px;color:#dc2626;font-weight:600">'+tr.pV+'%</td>';
+      out+='<td style="text-align:center;padding:9px 10px;color:#f59e0b;font-weight:600">'+tr.pA+'%</td>';
+      out+='<td style="text-align:center;padding:9px 10px;color:#16a34a;font-weight:600">'+tr.pG+'%</td>';
+      out+='<td style="text-align:center;padding:9px 10px;font-weight:700;font-size:15px">'+tr.media+'%</td></tr>';
+    });
+    out+='</tbody></table></div>';
+  }
+
+  if(blocos.porQuestao){
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px;page-break-before:always">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:14px">Desempenho por questao</h2>';
+    questoes.forEach(function(item){
+      var bc='background:#fee2e2;color:#b91c1c';
+      if(item.status==='Acima da expectativa') bc='background:#dcfce7;color:#15803d';
+      else if(item.status==='Em consolidacao') bc='background:#fef3c7;color:#92400e';
+      out+='<div style="border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;margin-bottom:8px">';
+      out+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">';
+      out+='<div><span style="font-weight:700">Q'+item.numero+'</span> <span style="font-weight:500">'+E(item.habilidade||'Nao informada')+'</span> <span style="font-size:11px;color:#6b7280">'+E(item.descricao)+'</span></div>';
+      out+='<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;'+bc+'">'+E(item.status)+'</span></div>';
+      out+='<div style="display:flex;gap:14px;font-size:12px;font-weight:600;margin-bottom:6px"><span style="color:#dc2626">🔴 '+item.pV+'%</span><span style="color:#f59e0b">🟡 '+item.pA+'%</span><span style="color:#16a34a">🟢 '+item.pG+'%</span>'+(item.bloom&&item.bloom!=='Nao informado'?'<span style="color:#94a3b8;font-weight:400">Bloom: '+E(item.bloom)+'</span>':'')+'</div>';
+      out+='<div style="display:flex;height:14px;border-radius:99px;overflow:hidden"><div style="background:#dc2626;width:'+item.pV+'%"></div><div style="background:#f59e0b;width:'+item.pA+'%"></div><div style="background:#16a34a;width:'+item.pG+'%"></div></div>';
+      out+='</div>';
+    });
+    out+='</div>';
+  }
+
+  if(blocos.tabela){
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px;page-break-before:always">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:14px">Tabela analitica</h2>';
+    out+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="border-bottom:2px solid #e4e7ed"><th style="text-align:left;padding:7px 8px;font-size:11px;color:#6b7280">Q</th><th style="text-align:left;padding:7px 8px;font-size:11px;color:#6b7280">Habilidade</th><th style="text-align:left;padding:7px 8px;font-size:11px;color:#6b7280">Bloom</th><th style="text-align:center;padding:7px 8px;font-size:11px;color:#dc2626">Erro</th><th style="text-align:center;padding:7px 8px;font-size:11px;color:#f59e0b">Parcial</th><th style="text-align:center;padding:7px 8px;font-size:11px;color:#16a34a">Acerto</th><th style="text-align:left;padding:7px 8px;font-size:11px;color:#6b7280">Status</th></tr></thead><tbody>';
+    questoes.forEach(function(item,i){
+      var bc='background:#fee2e2;color:#b91c1c';
+      if(item.status==='Acima da expectativa') bc='background:#dcfce7;color:#15803d';
+      else if(item.status==='Em consolidacao') bc='background:#fef3c7;color:#92400e';
+      out+='<tr style="border-bottom:1px solid #f1f5f9;background:'+(i%2===0?'#fff':'#fafbfc')+'">';
+      out+='<td style="padding:8px;font-weight:700">Q'+item.numero+'</td>';
+      out+='<td style="padding:8px;font-size:12px">'+E(item.habilidade)+'</td>';
+      out+='<td style="padding:8px;font-size:12px">'+E(item.bloom)+'</td>';
+      out+='<td style="text-align:center;padding:8px;color:#dc2626;font-weight:600">'+item.pV+'%</td>';
+      out+='<td style="text-align:center;padding:8px;color:#f59e0b;font-weight:600">'+item.pA+'%</td>';
+      out+='<td style="text-align:center;padding:8px;color:#16a34a;font-weight:600">'+item.pG+'%</td>';
+      out+='<td style="padding:8px"><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;'+bc+'">'+E(item.status)+'</span></td></tr>';
+    });
+    out+='</tbody></table></div></div>';
+  }
+
+  if(blocos.focos && recList.length){
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px;page-break-before:always">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:14px">Focos prioritarios de recuperacao</h2>';
+    recList.forEach(function(item){
+      var nv=item.crit>=0.7?'alto':item.crit>=0.4?'medio':'baixo';
+      var nl={alto:'Critico',medio:'Atencao',baixo:'Baixo'}[nv];
+      var ns={alto:'background:#fee2e2;color:#b91c1c',medio:'background:#fef3c7;color:#92400e',baixo:'background:#f1f5f9;color:#475569'}[nv];
+      out+='<div style="border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;margin-bottom:8px">';
+      out+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">';
+      out+='<div><strong>Q'+item.numero+' - '+E(item.habilidade)+'</strong><br/><span style="font-size:12px;color:#6b7280">'+E(item.descricao)+'</span></div>';
+      out+='<span style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap;'+ns+'">'+nl+'</span></div>';
+      out+='<div style="display:flex;gap:14px;font-size:12px;font-weight:600;margin-bottom:6px"><span style="color:#dc2626">🔴 '+item.pV+'%</span><span style="color:#f59e0b">🟡 '+item.pA+'%</span><span style="color:#16a34a">🟢 '+item.pG+'%</span></div>';
+      out+='<div style="display:flex;height:14px;border-radius:99px;overflow:hidden"><div style="background:#dc2626;width:'+item.pV+'%"></div><div style="background:#f59e0b;width:'+item.pA+'%"></div><div style="background:#16a34a;width:'+item.pG+'%"></div></div></div>';
+    });
+    out+='</div>';
+  }
+
+  if(blocos.cores){
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:14px">Estrategia de recuperacao por cor</h2>';
+    out+='<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:14px;margin-bottom:8px"><strong>🔴 Vermelho - sem acerto</strong><br/><span style="font-size:13px;color:#6b7280">Retomar o conteudo: releitura, videoaulas e exercicios de base. Prioridade maxima.</span></div>';
+    out+='<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px;margin-bottom:8px"><strong>🟡 Amarelo - acerto parcial</strong><br/><span style="font-size:13px;color:#6b7280">Revisar o ponto incompleto, produzir resumo/esquema e consolidar.</span></div>';
+    out+='<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px"><strong>🟢 Verde - acerto total</strong><br/><span style="font-size:13px;color:#6b7280">Revisao breve para preservar o dominio demonstrado.</span></div>';
+    out+='</div>';
+  }
+
+  if(blocos.plano){
+    var pConteudo=planoSalvo?E(planoSalvo):'<em style="color:#9ca3af">Nenhum plano registrado. Salve um plano na aba Recuperacao antes de gerar o PDF.</em>';
+    out+='<div style="background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:20px;margin-bottom:16px">';
+    out+='<h2 style="font-size:15px;font-weight:600;margin-bottom:12px">Plano de recuperacao - '+E(turmaLabel)+'</h2>';
+    out+='<div style="background:#f8fafc;border:1px solid #e4e7ed;border-radius:8px;padding:16px;font-size:13px;line-height:1.8;white-space:pre-wrap;color:#374151">'+pConteudo+'</div></div>';
+  }
+
+  return out;
+}
+
+function gerarPDF(){
+  var aval=state.avaliacoes.find(function(a){ return a.id===selRelAvalId; });
+  if(!aval){ toast('Selecione uma avaliacao.'); return; }
+  var res=buildResumo(aval);
+  if(!res){ toast('Sem dados para gerar relatorio.'); return; }
+  var html=buildReportHTML(aval,res,relTurmaId,relTipo,relEscopo,relBlocos,state.planosRecuperacao);
+  var pw=window.open('','_blank','width=1200,height=900');
+  if(!pw){ toast('O navegador bloqueou o pop-up. Libere pop-ups.'); return; }
+  pw.document.open();
+  pw.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatorio de Desempenho</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:\'DM Sans\',Arial,sans-serif;background:#fff;color:#1a1d23;padding:20px;font-size:14px}.wrap{max-width:1050px;margin:0 auto}@page{size:A4 portrait;margin:10mm}@media print{body{padding:0}}</style></head><body><div class="wrap">'+html+'</div><script>window.addEventListener(\'load\',function(){ setTimeout(function(){ window.print(); },500); });<\/script></body></html>');
+  pw.document.close();
+}
+
+function renderRelatorios(){
+  var avalOpts=state.avaliacoes.map(function(a){ return '<option value="'+a.id+'"'+(selRelAvalId===a.id?' selected':'')+'>'+escHtml(a.nome)+' - '+escHtml(a.disciplina)+'</option>'; }).join('');
+  var aval=state.avaliacoes.find(function(a){ return a.id===selRelAvalId; });
+  var res=aval?buildResumo(aval):null;
+  var turmaOpts=res?res.turmasResumo.map(function(tr){ return '<option value="'+tr.turma.id+'"'+(relTurmaId===tr.turma.id?' selected':'')+'>'+escHtml(tr.turma.nome)+'</option>'; }).join(''):'';
+  var isG=relEscopo==='geral'||!relTurmaId;
+  var planoKey=selRelAvalId?(isG?selRelAvalId+'__geral':selRelAvalId+'__'+relTurmaId):'';
+  var planoOk=planoKey&&state.planosRecuperacao[planoKey]&&state.planosRecuperacao[planoKey].trim();
+
+  var tiposRel=[{id:'completo',icon:'📋',label:'Completo',desc:'Todos os blocos'},{id:'geral',icon:'📊',label:'Visao geral',desc:'Panorama agregado'},{id:'executivo',icon:'⚡',label:'Executivo',desc:'Resumo estrategico'},{id:'turma',icon:'👥',label:'Por turma',desc:'Uma turma especifica'}];
+  var blocosOpts=[{k:'capa',l:'📄 Capa'},{k:'metricas',l:'📊 Metricas + grafico'},{k:'resumoTurmas',l:'👥 Comparativo turmas'},{k:'porQuestao',l:'🎯 Desempenho por questao'},{k:'tabela',l:'📋 Tabela analitica'},{k:'focos',l:'🔍 Focos de recuperacao'},{k:'cores',l:'🎨 Estrategia por cores'},{k:'plano',l:'📝 Plano de recuperacao'}];
+
+  var previewHtml='';
+  if(res && relPreview){
+    var html=buildReportHTML(aval,res,relTurmaId,relTipo,relEscopo,relBlocos,state.planosRecuperacao);
+    previewHtml='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><p style="font-weight:600;font-size:15px">Pre-visualizacao</p><button class="btn btn-g btn-sm" onclick="togglePreview()">✕ Fechar</button></div><div style="background:#f4f5f7;border-radius:10px;padding:12px;border:1px solid var(--border);max-height:520px;overflow-y:auto"><div style="background:#fff;border-radius:8px;padding:20px;font-family:\'DM Sans\',Arial,sans-serif">'+html+'</div></div></div>';
+  }
+
+  return '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr auto auto;gap:12px;align-items:flex-end">' +
+    '<div class="field"><label>Avaliacao</label><select class="input" onchange="selRelAvalId=this.value;relTurmaId=\'\';renderTab()"><option value="">Selecione</option>'+avalOpts+'</select></div>' +
+    '<div class="field"><label>Turma '+(relEscopo==='turma'?'(obrigatorio)':'(opcional)')+'</label><select class="input"'+(res?'':' disabled')+' onchange="relTurmaId=this.value;renderTab()"><option value="">Todas as turmas</option>'+turmaOpts+'</select></div>' +
+    '<button class="btn btn-g btn-sm" onclick="togglePreview()"'+(res?'':' disabled')+' title="Pre-visualizar">👁️</button>' +
+    '<button class="btn btn-p" onclick="gerarPDF()"'+(res?'':' disabled')+'>🖨️ Gerar PDF</button>' +
+    '</div></div>' +
+    '<div class="card"><p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">Tipo de relatorio</p>' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' +
+    tiposRel.map(function(t){ return '<button type="button" onclick="applyRelTipo(\''+t.id+'\')" style="padding:12px 10px;border-radius:10px;border:1.5px solid '+(relTipo===t.id?'#1a1d23':'#e4e7ed')+';background:'+(relTipo===t.id?'#1a1d23':'#fff')+';color:'+(relTipo===t.id?'#fff':'#374151')+';cursor:pointer;font-family:inherit;text-align:center;transition:all .15s"><div style="font-size:20px;margin-bottom:4px">'+t.icon+'</div><div style="font-size:13px;font-weight:600">'+t.label+'</div><div style="font-size:11px;opacity:.6;margin-top:2px">'+t.desc+'</div></button>'; }).join('') +
+    '</div></div>' +
+    '<div class="card">' +
+    '<p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">Blocos no relatorio</p>' +
+    (relBlocos.plano && !planoOk && selRelAvalId?'<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;margin-bottom:10px">⚠️ O bloco "Plano de recuperacao" esta ativo, mas nenhum plano foi salvo para este escopo. Registre na aba <strong>Recuperacao &rarr; Plano registrado</strong>.</div>':'') +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px">' +
+    blocosOpts.map(function(b){ return '<button type="button" onclick="toggleBloco(\''+b.k+'\')" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:1.5px solid '+(relBlocos[b.k]?'#1a1d23':'#e4e7ed')+';background:'+(relBlocos[b.k]?'#1a1d23':'#fff')+';color:'+(relBlocos[b.k]?'#fff':'#374151')+';cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;text-align:left;transition:all .15s"><span style="font-size:16px">'+(relBlocos[b.k]?'☑':'☐')+'</span>'+b.l+'</button>'; }).join('') +
+    '</div></div>' +
+    previewHtml +
+    (res?'':'<div class="empty"><div class="empty-icon">📄</div>Selecione uma avaliacao para configurar e gerar o relatorio.</div>');
+}
+
+// ── MAIN RENDER ──
+function destroyCharts(){ Object.keys(chartInst).forEach(function(k){ if(chartInst[k]){ chartInst[k].destroy(); delete chartInst[k]; } }); }
+function makeBarChart(id,labels,dV,dA,dG){
+  var c=document.getElementById(id); if(!c) return;
+  if(chartInst[id]) chartInst[id].destroy();
+  chartInst[id]=new Chart(c,{type:'bar',data:{labels:labels,datasets:[{label:'Erro total',data:dV,backgroundColor:'#dc2626',stack:'s'},{label:'Acerto parcial',data:dA,backgroundColor:'#f59e0b',stack:'s'},{label:'Acerto total',data:dG,backgroundColor:'#16a34a',stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12}}},tooltip:{callbacks:{label:function(ctx){ return ctx.dataset.label+': '+ctx.parsed.y+'%'; }}}},scales:{x:{stacked:true,ticks:{font:{size:11},maxRotation:30}},y:{stacked:true,max:100,ticks:{callback:function(v){ return v+'%'; },font:{size:11}}}}}});
+}
+
+function renderTab(){
+  destroyCharts();
+  var el=document.getElementById('main-content'); if(!el) return;
+  var html='';
+  if(currentTab==='cadastro') html=renderCadastro();
+  else if(currentTab==='lancamento') html=renderLancamento();
+  else if(currentTab==='resumo') html=renderResumo();
+  else if(currentTab==='recuperacao') html=renderRecuperacao();
+  else if(currentTab==='relatorios') html=renderRelatorios();
+  el.innerHTML=html;
+  requestAnimationFrame(function(){
+    if(currentTab==='resumo'){
+      var aval=state.avaliacoes.find(function(a){ return a.id===selResAvalId; });
+      var res=aval?buildResumo(aval):null;
+      if(res){
+        var isG=selResTurmaId==='geral';
+        var tData=isG?null:res.turmasResumo.find(function(t){ return t.turma.id===selResTurmaId; });
+        var questoes=isG?res.questoes:(tData?tData.questoes:[]);
+        if(resInnerTab==='questoes'&&questoes.length) makeBarChart('chartQ',questoes.map(function(q){ return 'Q'+q.numero; }),questoes.map(function(q){ return q.pV; }),questoes.map(function(q){ return q.pA; }),questoes.map(function(q){ return q.pG; }));
+        if(resInnerTab==='turmas'&&isG&&res.turmasResumo.length) makeBarChart('chartT',res.turmasResumo.map(function(t){ return t.turma.nome; }),res.turmasResumo.map(function(t){ return t.pV; }),res.turmasResumo.map(function(t){ return t.pA; }),res.turmasResumo.map(function(t){ return t.pG; }));
+      }
+    }
+  });
+}
+function render(){ renderTab(); }
+render();
+
+
+// ── Update mobile nav & title on tab switch ──
+var _origSwitchTab = switchTab;
+switchTab = function(t){
+  _origSwitchTab(t);
+  // Update bottom nav active state
+  document.querySelectorAll('.bnav-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===t); });
+  // Update mobile title
+  var titles={'cadastro':'Cadastro','lancamento':'Lancamento','resumo':'Resumo','recuperacao':'Recuperacao','relatorios':'Relatorios'};
+  var titleEl=document.getElementById('mob-tab-title');
+  if(titleEl) titleEl.textContent=titles[t]||t;
+};
+</script>
+</body>
+</html>
